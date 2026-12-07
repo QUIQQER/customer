@@ -4,8 +4,14 @@ namespace QUI\ERP\Customer;
 
 use QUI;
 use QUI\ERP\Api\NumberRangeInterface;
+use QUI\Users\User;
+use QUI\Utils\Doctrine;
 
+use function fclose;
+use function flock;
+use function fopen;
 use function is_numeric;
+use function max;
 use function preg_match_all;
 
 /**
@@ -130,6 +136,74 @@ class NumberRange implements NumberRangeInterface
     public function getNextCustomerNo(): int|string
     {
         return $this->getRange();
+    }
+
+    /**
+     * Assign and persist one number per customer, even when order and invoice events overlap.
+     */
+    public function assignIfMissing(User $User): string
+    {
+        $Lock = fopen(VAR_DIR . 'customer-number-range.lock', 'c');
+
+        if ($Lock === false) {
+            throw new QUI\Exception('Could not open the customer number range lock.');
+        }
+
+        try {
+            if (!flock($Lock, LOCK_EX)) {
+                throw new QUI\Exception('Could not lock the customer number range.');
+            }
+
+            return $this->assignLocked($User);
+        } finally {
+            fclose($Lock);
+        }
+    }
+
+    private function assignLocked(User $User): string
+    {
+        $Connection = QUI::getDataBaseConnection();
+        $Table = Doctrine::quoteIdentifier(QUI::getUsers()::table());
+        $customerId = Doctrine::quoteIdentifier('customerId');
+        $selectNumber = 'SELECT ' . $customerId . ' FROM ' . $Table . ' WHERE uuid = ?';
+        $uuid = $User->getUUID();
+        $storedNumber = $Connection->fetchOne($selectNumber, [$uuid]);
+
+        if (!empty($storedNumber)) {
+            $User->setAttribute('customerId', $storedNumber);
+            return (string)$storedNumber;
+        }
+
+        $Config = $this->getConfig();
+        $Config->reload();
+        $nextNumber = max(1, $this->getRange());
+
+        // A previous save may have persisted the number without advancing the configured range.
+        $findNumber = 'SELECT 1 FROM ' . $Table . ' WHERE ' . $customerId . ' = ?';
+
+        while ($Connection->fetchOne($findNumber, [(string)$nextNumber]) !== false) {
+            $nextNumber++;
+        }
+
+        $User->refresh();
+        $User->setAttribute('customerId', (string)$nextNumber);
+
+        try {
+            $User->save(QUI::getUsers()->getSystemUser());
+
+            if ((string)$Connection->fetchOne($selectNumber, [$uuid]) !== (string)$nextNumber) {
+                throw new QUI\Exception('Could not save the customer number.');
+            }
+        } catch (\Exception $Exception) {
+            $User->refresh();
+            throw $Exception;
+        }
+
+        if ($this->getRange() <= $nextNumber) {
+            $this->setRange($nextNumber + 1);
+        }
+
+        return (string)$nextNumber;
     }
 
     /**
