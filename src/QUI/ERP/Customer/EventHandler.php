@@ -9,6 +9,9 @@ namespace QUI\ERP\Customer;
 use DOMElement;
 use QUI;
 use QUI\Database\Exception;
+use QUI\ERP\Accounting\Invoice\InvoiceTemporary;
+use QUI\ERP\Order\Handler as OrderHandler;
+use QUI\ERP\Order\Order;
 use QUI\Package\Package;
 use QUI\System\Console\Tools\MigrationV2;
 use QUI\Users\Manager;
@@ -526,26 +529,88 @@ class EventHandler
             QUI\ERP\Customer\Customers::getInstance()->addUserToCustomerGroup($User->getUUID());
         } catch (QUI\Exception $Exception) {
             QUI\System\Log::addDebug($Exception->getMessage());
+        }
+    }
+
+    public static function onQuiqqerOrderSuccessfulCreated(Order $Order): void
+    {
+        if (!self::isShopOrder($Order) || !self::shouldAssignOrderCustomerNumber()) {
             return;
         }
 
-        // setting: automatically add customer number when ordering
-        $setCustomerNoAtOrder = QUI::getPackage('quiqqer/customer')
-            ->getConfig()
-            ?->get('customer', 'setCustomerNoAtOrder');
+        $Customer = self::normalizeOrderCustomer($Order->getCustomer());
 
-        if ($setCustomerNoAtOrder && !$User->getAttribute('customerId')) {
-            $NumberRange = new NumberRange();
-            $nextCustomerNo = (int)$NumberRange->getNextCustomerNo();
-
-            try {
-                $User->setAttribute('customerId', $nextCustomerNo);
-                $User->save(QUI::getUsers()->getSystemUser());
-
-                $NumberRange->setRange($nextCustomerNo + 1);
-            } catch (QUI\Exception) {
-            }
+        if ($Customer !== null) {
+            self::assignOrderCustomerNumber($Customer);
         }
+    }
+
+    public static function onQuiqqerInvoiceTemporaryInvoicePostBegin(InvoiceTemporary $Invoice): void
+    {
+        $orderId = $Invoice->getAttribute('order_id');
+
+        if (
+            !$orderId
+            || (!is_string($orderId) && !is_int($orderId))
+            || $Invoice->getInvoiceType() !== QUI\ERP\Constants::TYPE_INVOICE_TEMPORARY
+            || !self::shouldAssignOrderCustomerNumber()
+            || !class_exists(OrderHandler::class)
+        ) {
+            return;
+        }
+
+        try {
+            $Order = OrderHandler::getInstance()->get($orderId);
+        } catch (QUI\Exception $Exception) {
+            QUI\System\Log::addDebug($Exception->getMessage());
+            return;
+        }
+
+        if (!self::isShopOrder($Order)) {
+            return;
+        }
+
+        $Customer = $Invoice->getCustomer();
+
+        if ($Customer instanceof QUI\ERP\User) {
+            self::assignOrderCustomerNumber($Customer);
+        }
+    }
+
+    private static function isShopOrder(Order $Order): bool
+    {
+        // Simple Checkout may set orderedWithCosts only after the final order is created.
+        return (bool)$Order->getAttribute('order_process_id') || (bool)$Order->getDataEntry('orderedWithCosts');
+    }
+
+    private static function shouldAssignOrderCustomerNumber(): bool
+    {
+        $Config = self::getCustomerConfig();
+
+        return !$Config->existValue('customer', 'setCustomerNoAtOrder')
+            || (bool)$Config->get('customer', 'setCustomerNoAtOrder');
+    }
+
+    private static function assignOrderCustomerNumber(QUI\ERP\User $Customer): void
+    {
+        $uuid = $Customer->getUUID();
+
+        if ($uuid === '') {
+            return;
+        }
+
+        try {
+            $User = QUI::getUsers()->get($uuid);
+        } catch (QUI\Users\Exception) {
+            return;
+        }
+
+        if (!$User instanceof QUI\Users\User || $User->isDeleted()) {
+            return;
+        }
+
+        $NumberRange = new NumberRange();
+        $Customer->setAttribute('customerId', $NumberRange->assignIfMissing($User));
     }
 
     /**

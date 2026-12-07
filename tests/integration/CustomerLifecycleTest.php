@@ -6,11 +6,16 @@ namespace QUI\ERP\Customer\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use QUI;
+use QUI\ERP\Accounting\Invoice\InvoiceTemporary;
 use QUI\ERP\Customer\BackendSearchProvider;
 use QUI\ERP\Customer\Customers;
 use QUI\ERP\Customer\EventHandler;
+use QUI\ERP\Customer\NumberRange;
 use QUI\ERP\Customer\Search;
 use QUI\ERP\Customer\Utils;
+use QUI\ERP\Order\Controls\OrderProcess\CustomerData;
+use QUI\ERP\Order\Handler as OrderHandler;
+use QUI\ERP\Order\Order;
 use QUI\Interfaces\Users\User as UserInterface;
 use ReflectionProperty;
 use ReflectionMethod;
@@ -23,6 +28,8 @@ final class CustomerLifecycleTest extends TestCase
     private ?UserInterface $previousSessionUser = null;
     private mixed $previousNextCustomerNumber = null;
     private bool $nextCustomerNumberExisted = false;
+    private mixed $previousSetCustomerNoAtOrder = null;
+    private bool $setCustomerNoAtOrderExisted = false;
 
     protected function setUp(): void
     {
@@ -40,7 +47,10 @@ final class CustomerLifecycleTest extends TestCase
 
         $this->nextCustomerNumberExisted = $Config->existValue('customer', 'nextCustomerNo');
         $this->previousNextCustomerNumber = $Config->getValue('customer', 'nextCustomerNo');
+        $this->setCustomerNoAtOrderExisted = $Config->existValue('customer', 'setCustomerNoAtOrder');
+        $this->previousSetCustomerNoAtOrder = $Config->getValue('customer', 'setCustomerNoAtOrder');
         $Config->set('customer', 'nextCustomerNo', 999999999);
+        $Config->set('customer', 'setCustomerNoAtOrder', 1);
         $Config->save();
     }
 
@@ -63,6 +73,12 @@ final class CustomerLifecycleTest extends TestCase
                     $Config->set('customer', 'nextCustomerNo', $this->previousNextCustomerNumber);
                 } else {
                     $Config->del('customer', 'nextCustomerNo');
+                }
+
+                if ($this->setCustomerNoAtOrderExisted) {
+                    $Config->set('customer', 'setCustomerNoAtOrder', $this->previousSetCustomerNoAtOrder);
+                } else {
+                    $Config->del('customer', 'setCustomerNoAtOrder');
                 }
 
                 $Config->save();
@@ -356,6 +372,111 @@ final class CustomerLifecycleTest extends TestCase
         self::assertGreaterThan(0, $NumberRange->getRange());
         $Config->set('customer', 'nextCustomerNo', 999999999);
         $Config->save();
+    }
+
+    public function testShopCustomerIsNumberedOnlyWhenTheOrderSucceeds(): void
+    {
+        if (!class_exists(Order::class) || !class_exists(CustomerData::class)) {
+            self::markTestSkipped('The optional order package is not installed.');
+        }
+
+        $User = $this->createUserWithoutCustomerNumber();
+        $Customer = QUI\ERP\User::convertUserToErpUser($User);
+        $Order = $this->createMock(Order::class);
+        $Order->method('getAttribute')->with('order_process_id')->willReturn('shop-order-process');
+        $Order->method('getCustomer')->willReturn($Customer);
+        $Step = $this->createMock(CustomerData::class);
+        $Step->method('getOrder')->willReturn($Order);
+        $NumberRange = new NumberRange();
+        $NumberRange->setRange($this->customerNumber);
+
+        EventHandler::onQuiqqerOrderCustomerDataSaveEnd($Step);
+
+        $User->refresh();
+        self::assertEmpty($User->getAttribute('customerId'));
+        self::assertSame($this->customerNumber, $NumberRange->getRange());
+
+        $Config = QUI::getPackage('quiqqer/customer')->getConfig();
+        self::assertInstanceOf(QUI\Config::class, $Config);
+        $Config->set('customer', 'setCustomerNoAtOrder', 0);
+        $Config->save();
+        EventHandler::onQuiqqerOrderSuccessfulCreated($Order);
+        self::assertEmpty($User->getAttribute('customerId'));
+
+        $Config->set('customer', 'setCustomerNoAtOrder', 1);
+        $Config->save();
+        EventHandler::onQuiqqerOrderSuccessfulCreated($Order);
+
+        $User->refresh();
+        self::assertSame((string)$this->customerNumber, (string)$User->getAttribute('customerId'));
+        self::assertSame((string)$this->customerNumber, $Customer->getAttribute('customerId'));
+        self::assertSame($this->customerNumber + 1, $NumberRange->getRange());
+
+        EventHandler::onQuiqqerOrderSuccessfulCreated($Order);
+
+        self::assertSame((string)$this->customerNumber, $Customer->getAttribute('customerId'));
+        self::assertSame($this->customerNumber + 1, $NumberRange->getRange());
+    }
+
+    public function testFirstInvoiceBackfillsTheNumberForAnExistingShopOrder(): void
+    {
+        if (!class_exists(OrderHandler::class) || !class_exists(InvoiceTemporary::class)) {
+            self::markTestSkipped('The optional order or invoice package is not installed.');
+        }
+
+        $User = $this->createUserWithoutCustomerNumber();
+        $OrderHandler = OrderHandler::getInstance();
+        $Connection = QUI::getDataBaseConnection();
+        $orderHash = QUI\Utils\Uuid::get();
+        $OrderTable = $OrderHandler->table();
+        $Connection->insert($OrderTable, [
+            'hash' => $orderHash,
+            'customerId' => $User->getUUID(),
+            'c_user' => $User->getUUID(),
+            'c_date' => date('Y-m-d H:i:s'),
+            'status' => QUI\ERP\Constants::ORDER_STATUS_CREATED,
+            'paid_status' => QUI\ERP\Constants::PAYMENT_STATUS_OPEN,
+            'successful' => 1,
+        ]);
+
+        try {
+            $Invoice = $this->createMock(InvoiceTemporary::class);
+            $Invoice->method('getAttribute')->with('order_id')->willReturn($orderHash);
+            $Invoice->method('getInvoiceType')->willReturn(QUI\ERP\Constants::TYPE_INVOICE_TEMPORARY);
+            $Invoice->method('getCustomer')->willReturnCallback(
+                static fn(): QUI\ERP\User => QUI\ERP\User::convertUserToErpUser($User)
+            );
+            $NumberRange = new NumberRange();
+            $NumberRange->setRange($this->customerNumber);
+
+            EventHandler::onQuiqqerInvoiceTemporaryInvoicePostBegin($Invoice);
+
+            self::assertEmpty($User->getAttribute('customerId'));
+
+            $Connection->update($OrderTable, ['order_process_id' => $orderHash], ['hash' => $orderHash]);
+            EventHandler::onQuiqqerInvoiceTemporaryInvoicePostBegin($Invoice);
+
+            $User->refresh();
+            self::assertSame((string)$this->customerNumber, (string)$User->getAttribute('customerId'));
+            self::assertSame((string)$this->customerNumber, $Invoice->getCustomer()->getAttribute('customerId'));
+            self::assertSame($this->customerNumber + 1, $NumberRange->getRange());
+        } finally {
+            $Connection->delete($OrderTable, ['hash' => $orderHash]);
+        }
+    }
+
+    private function createUserWithoutCustomerNumber(): UserInterface
+    {
+        $Users = QUI::getUsers();
+        $User = $Users->createChildWithAttributes([
+            'username' => 'phpunit-customer-number-' . $this->customerNumber,
+            'firstname' => 'Shop',
+            'lastname' => 'Customer',
+            'country' => 'DE',
+        ], $Users->getSystemUser());
+        $this->customerUuid = $User->getUUID();
+
+        return $User;
     }
 
     private function cleanupCustomerNumber(): void
