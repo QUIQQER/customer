@@ -15,6 +15,11 @@ if (!class_exists(AbstractOrder::class)) {
             return null;
         }
 
+        public function getDataEntry(string $key): mixed
+        {
+            return null;
+        }
+
         public function getUUID(): string
         {
             return '';

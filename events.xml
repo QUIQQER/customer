@@ -1,37 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<events>
-    <event on="onPackageSetup" fire="\QUI\ERP\Customer\EventHandler::onPackageSetup"/>
-    <event on="onAdminLoadFooter" fire="\QUI\ERP\Customer\EventHandler::onAdminLoadFooter"/>
-    <event on="onUserExtraAttributes" fire="\QUI\ERP\Customer\EventHandler::onUserExtraAttributes"/>
-    <event on="onUserSaveBegin" fire="\QUI\ERP\Customer\EventHandler::onUserSaveBegin"/>
-    <event on="onUserSaveEnd" fire="\QUI\ERP\Customer\EventHandler::onUserSaveEnd"/>
-    <event on="onUserAddressSaveBegin" fire="\QUI\ERP\Customer\EventHandler::onUserAddressSaveBegin"/>
-    <event on="onUserAddressSave" fire="\QUI\ERP\Customer\EventHandler::onUserAddressSave"/>
-    <event on="onUserActivateBegin" fire="\QUI\ERP\Customer\EventHandler::onUserActivateBegin"/>
-    <event on="onQuiqqerErpGetHistoryByUser" fire="\QUI\ERP\Customer\EventHandler::onQuiqqerErpGetHistoryByUser"/>
-    <event on="onQuiqqerOrderCustomerDataSaveEnd"
-           fire="\QUI\ERP\Customer\EventHandler::onQuiqqerOrderCustomerDataSaveEnd"
-    />
+<quiqqer xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://www.quiqqer.com/docs/schemas/2.x/events.xsd">
+    <events>
+        <event on="onPackageSetup" fire="\QUI\ERP\Customer\EventHandler::onPackageSetup"/>
+        <event on="onAdminLoadFooter" fire="\QUI\ERP\Customer\EventHandler::onAdminLoadFooter"/>
+        <event on="onUserExtraAttributes" fire="\QUI\ERP\Customer\EventHandler::onUserExtraAttributes"/>
+        <event on="onUserSaveBegin" fire="\QUI\ERP\Customer\EventHandler::onUserSaveBegin"/>
+        <event on="onUserSaveEnd" fire="\QUI\ERP\Customer\EventHandler::onUserSaveEnd"/>
+        <event on="onUserAddressSaveBegin" fire="\QUI\ERP\Customer\EventHandler::onUserAddressSaveBegin"/>
+        <event on="onUserAddressSave" fire="\QUI\ERP\Customer\EventHandler::onUserAddressSave"/>
+        <event on="onUserActivateBegin" fire="\QUI\ERP\Customer\EventHandler::onUserActivateBegin"/>
+        <event on="onQuiqqerErpGetHistoryByUser" fire="\QUI\ERP\Customer\EventHandler::onQuiqqerErpGetHistoryByUser"/>
+        <event on="onQuiqqerOrderCustomerDataSaveEnd"
+               fire="\QUI\ERP\Customer\EventHandler::onQuiqqerOrderCustomerDataSaveEnd"
+        />
 
-    <!-- Open items -->
-    <event on="onTransactionCreate" fire="\QUI\ERP\Customer\OpenItemsList\Events::onTransactionCreate" priority="500"/>
-    <event on="onQuiqqerInvoicePaymentStatusChanged"
-           fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerInvoicePaymentStatusChanged"/>
-    <event on="quiqqerInvoiceLinkTransaction"
-           fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerInvoiceLinkTransaction"/>
-    <event on="onQuiqqerOrderPaidStatusChanged"
-           fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerOrderPaidStatusChanged"/>
-    <event on="quiqqerOrderLinkTransaction"
-           fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerOrderLinkTransaction"/>
-    <event on="onQuiqqerInvoiceTemporaryInvoicePostEnd"
-           fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerInvoiceTemporaryInvoicePostEnd"/>
+        <event on="onQuiqqerOrderSuccessfulCreated"
+               fire="\QUI\ERP\Customer\EventHandler::onQuiqqerOrderSuccessfulCreated"
+        />
+        <event on="onQuiqqerInvoiceTemporaryInvoicePostBegin"
+               fire="\QUI\ERP\Customer\EventHandler::onQuiqqerInvoiceTemporaryInvoicePostBegin"
+        />
 
-    <event on="onQuiqqerOrderCreated" fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerOrderCreated"/>
-    <event on="onQuiqqerOrderDelete" fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerOrderDelete"/>
+        <!-- Open items -->
+        <event on="onTransactionCreate" fire="\QUI\ERP\Customer\OpenItemsList\Events::onTransactionCreate" priority="500"/>
+        <event on="onQuiqqerInvoicePaymentStatusChanged"
+               fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerInvoicePaymentStatusChanged"/>
+        <event on="quiqqerInvoiceLinkTransaction"
+               fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerInvoiceLinkTransaction"/>
+        <event on="onQuiqqerOrderPaidStatusChanged"
+               fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerOrderPaidStatusChanged"/>
+        <event on="quiqqerOrderLinkTransaction"
+               fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerOrderLinkTransaction"/>
+        <event on="onQuiqqerInvoiceTemporaryInvoicePostEnd"
+               fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerInvoiceTemporaryInvoicePostEnd"/>
 
-    <event on="onQuiqqer::frontend-users::profile::user-data-middle"
-           fire="\QUI\ERP\Customer\EventHandler::onFrontendUserDataMiddle"
-    />
+        <event on="onQuiqqerOrderCreated" fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerOrderCreated"/>
+        <event on="onQuiqqerOrderDelete" fire="\QUI\ERP\Customer\OpenItemsList\Events::onQuiqqerOrderDelete"/>
 
-    <event on="onQuiqqerMigrationV2" fire="\QUI\ERP\Customer\EventHandler::onQuiqqerMigrationV2"/>
-</events>
+        <event on="onQuiqqer::frontend-users::profile::user-data-middle"
+               fire="\QUI\ERP\Customer\EventHandler::onFrontendUserDataMiddle"
+        />
+
+        <event on="onQuiqqerMigrationV2" fire="\QUI\ERP\Customer\EventHandler::onQuiqqerMigrationV2"/>
+    </events>
+</quiqqer>
