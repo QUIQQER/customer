@@ -25,9 +25,10 @@ define('package/quiqqer/customer/bin/backend/classes/Handler', [
          * @return {Promise}
          */
         getCustomerGroupId: function() {
-            return new Promise(function(resolve) {
+            return new Promise(function(resolve, reject) {
                 QUIAjax.post('package_quiqqer_customer_ajax_backend_getCustomerGroupId', resolve, {
-                    'package': 'quiqqer/customer'
+                    'package': 'quiqqer/customer',
+                    onError: reject
                 });
             });
         },

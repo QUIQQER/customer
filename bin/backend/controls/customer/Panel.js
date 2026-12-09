@@ -12,6 +12,7 @@ define('package/quiqqer/customer/bin/backend/controls/customer/Panel', [
     'qui/controls/buttons/ButtonMultiple',
     'qui/controls/loader/Loader',
     'qui/controls/windows/Confirm',
+    'qui/controls/windows/SimpleWindow',
     'package/quiqqer/countries/bin/Countries',
     'package/quiqqer/customer/bin/backend/controls/customer/AddressEditWindow',
 
@@ -29,8 +30,9 @@ define('package/quiqqer/customer/bin/backend/controls/customer/Panel', [
     'css!package/quiqqer/customer/bin/backend/controls/customer/Panel.css',
     'css!controls/desktop/panels/XML.css'
 
-], function(QUI, QUIPanel, QUIButton, QUIButtonMultiple, QUILoader, QUIConfirm, Countries, AddressEditWindow, Handler,
-    FormUtils, Users, QUILocale, QUIAjax, Packages, Mustache, templateInformation, templateEditId
+], function(QUI, QUIPanel, QUIButton, QUIButtonMultiple, QUILoader, QUIConfirm, SimpleWindow, Countries,
+    AddressEditWindow, Handler, FormUtils, Users, QUILocale, QUIAjax, Packages, Mustache, templateInformation,
+    templateEditId
 ) {
     'use strict';
 
@@ -535,99 +537,161 @@ define('package/quiqqer/customer/bin/backend/controls/customer/Panel', [
          * Edit customer ID
          */
         $onEditCustomerIdClick: function() {
-            const self = this;
+            const ReturnFocus = document.activeElement;
+            const customerId = this.$User.getAttribute('customerId');
+            const currentCustomerNo = customerId === false ? '' : String(customerId ?? '');
+            let closing = false;
 
-            new QUIConfirm({
-                maxHeight: 275,
-                maxWidth: 450,
-                autoclose: false,
-
-                title: QUILocale.get(lg, 'customer.panel.editId.title'),
-                icon: 'fa fa-edit',
-
-                cancel_button: {
-                    text: false,
-                    textimage: 'icon-remove fa fa-remove'
-                },
-                ok_button: {
-                    text: QUILocale.get(lg, 'customer.panel.editId.confirm'),
-                    textimage: 'icon-ok fa fa-check'
-                },
+            new SimpleWindow({
+                maxHeight: 440,
+                maxWidth: 600,
+                'class': 'quiqqer-customer-edit-id-window',
+                backgroundClosable: false,
+                draggable: false,
+                resizable: false,
                 events: {
-                    onOpen: function(Win) {
+                    onOpen: async (Win) => {
+                        const Dialog = Win.getElm();
                         const Content = Win.getContent();
+                        const title = QUILocale.get(lg, 'customer.panel.editId.title');
+                        const descriptionId = 'quiqqer-customer-edit-id-description-' + Win.getId();
+                        const hintId = 'quiqqer-customer-edit-id-hint-' + Win.getId();
 
-                        Content.addClass('quiqqer-customer-customerNo-edit');
-
-                        Content.set('html', Mustache.render(templateEditId, {
-                            customerNoInputHeader: QUILocale.get(lg, 'window.customer.creation.customerNo.inputLabel'),
-                            labelPrefix: QUILocale.get(lg, 'window.customer.creation.customerNo.labelPrefix')
-                        }));
-
-                        const PrefixInput = Content.getElement('input[name="prefix"]');
-                        const CustomerNoInput = Content.getElement('input[name="customerId"]');
-
-                        PrefixInput.value = self.$customerIdPrefix;
-
-                        Win.Loader.show();
-
-                        Handler.getNewCustomerNo().then(function(nextCustomerNo) {
-                            if (self.$User.getAttribute('customerId')) {
-                                const currentCustomerNo = self.$User.getAttribute('customerId');
-
-                                CustomerNoInput.value = currentCustomerNo;
-                                Win.getButton('submit').disable();
-
-                                CustomerNoInput.addEvent('keyup', function() {
-                                    if (CustomerNoInput.value.trim() !== currentCustomerNo) {
-                                        Win.getButton('submit').enable();
-                                    } else {
-                                        Win.getButton('submit').disable();
-                                    }
-                                });
-                            } else {
-                                CustomerNoInput.value = nextCustomerNo;
-                            }
-
-                            Content.getElement('.quiqqer-customer-customerNo-edit-nextId').set(
-                                'html',
-                                QUILocale.get(lg, 'customer.panel.editId.nextCustomerNo', {
-                                    nextCustomerNo: nextCustomerNo
-                                })
-                            );
-
-                            Win.Loader.hide();
-                        }, function() {
-                            Win.close();
+                        Content.innerHTML = Mustache.render(templateEditId, {
+                            title,
+                            descriptionId,
+                            hintId,
+                            description: QUILocale.get(lg, 'customer.panel.editId.description'),
+                            customerNo: currentCustomerNo,
+                            customerNoLabel: QUILocale.get(lg, 'window.customer.creation.customerNo.inputLabel'),
+                            prefix: this.$customerIdPrefix,
+                            prefixLabel: QUILocale.get(lg, 'window.customer.creation.customerNo.labelPrefix'),
+                            closeLabel: QUILocale.get('quiqqer/core', 'close'),
+                            cancelLabel: QUILocale.get('quiqqer/core', 'cancel'),
+                            submitLabel: QUILocale.get(lg, 'customer.panel.editId.confirm')
                         });
 
+                        const Form = Content.querySelector('[data-name="edit-customer-number"]');
+                        const CustomerNoInput = Form.querySelector('[data-name="customer-number"]');
+                        const Hint = Form.querySelector('[data-name="next-customer-number"]');
+                        const Close = Form.querySelector('[data-name="close"]');
+                        const Cancel = Form.querySelector('[data-name="cancel"]');
+                        const Submit = Form.querySelector('[data-name="submit"]');
+                        let saving = false;
+
+                        const refreshSubmit = () => {
+                            const value = CustomerNoInput.value.trim();
+                            Submit.disabled = saving || value === '' || value === currentCustomerNo;
+                        };
+
+                        const close = () => {
+                            if (!closing && !saving) {
+                                Win.close();
+                            }
+                        };
+
+                        Dialog.setAttribute('role', 'dialog');
+                        Dialog.setAttribute('aria-modal', 'true');
+                        Dialog.setAttribute('aria-label', title);
+                        Dialog.setAttribute('aria-describedby', descriptionId);
+
+                        Close.addEventListener('click', close);
+                        Cancel.addEventListener('click', close);
+                        CustomerNoInput.addEventListener('input', refreshSubmit);
+                        Dialog.addEventListener('keydown', (event) => {
+                            if (event.key === 'Escape') {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                close();
+                                return;
+                            }
+
+                            if (event.key !== 'Tab') {
+                                return;
+                            }
+
+                            if (saving) {
+                                event.preventDefault();
+                                return;
+                            }
+
+                            const Last = Submit.disabled ? Cancel : Submit;
+
+                            if (event.shiftKey && document.activeElement === Close) {
+                                event.preventDefault();
+                                Last.focus();
+                            } else if (!event.shiftKey && document.activeElement === Last) {
+                                event.preventDefault();
+                                Close.focus();
+                            }
+                        });
+
+                        Form.addEventListener('submit', async (event) => {
+                            event.preventDefault();
+
+                            if (closing || Submit.disabled) {
+                                return;
+                            }
+
+                            const newCustomerNo = CustomerNoInput.value.trim();
+                            saving = true;
+                            Close.disabled = true;
+                            Cancel.disabled = true;
+                            CustomerNoInput.readOnly = true;
+                            CustomerNoInput.focus();
+                            refreshSubmit();
+                            Win.Loader.show();
+
+                            try {
+                                await Handler.validateCustomerNo(newCustomerNo);
+                                this.$editCustomerNo = newCustomerNo;
+                                await this.update();
+                            } catch {
+                                // The AJAX handler displays the validation error.
+                                return;
+                            } finally {
+                                this.$editCustomerNo = false;
+                                saving = false;
+                                Close.disabled = false;
+                                Cancel.disabled = false;
+                                CustomerNoInput.readOnly = false;
+                                refreshSubmit();
+                                Win.Loader.hide();
+                            }
+
+                            close();
+                        });
 
                         CustomerNoInput.focus();
                         CustomerNoInput.select();
-                    },
-                    onSubmit: function(Win) {
-                        const CustomerNoInput = Win.getContent().getElement('input[name="customerId"]');
-                        const newCustomerNo = CustomerNoInput.value.trim();
 
-                        if (newCustomerNo === '') {
-                            CustomerNoInput.focus();
+                        const nextCustomerNo = await Handler.getNewCustomerNo().catch(() => null);
+
+                        if (closing || nextCustomerNo === null) {
                             return;
                         }
 
-                        Win.Loader.show();
-
-                        Handler.validateCustomerNo(newCustomerNo).then(function() {
-                            self.$editCustomerNo = newCustomerNo;
-
-                            self.update().then(function() {
-                                self.$editCustomerNo = false;
-                                Win.close();
-                            }, function() {
-                                Win.Loader.hide();
-                            });
-                        }, function() {
-                            Win.Loader.hide();
+                        Hint.textContent = QUILocale.get(lg, 'customer.panel.editId.nextCustomerNo', {
+                            nextCustomerNo
                         });
+
+                        if (!currentCustomerNo && !CustomerNoInput.value) {
+                            CustomerNoInput.value = nextCustomerNo;
+
+                            if (document.activeElement === CustomerNoInput) {
+                                CustomerNoInput.select();
+                            }
+
+                            refreshSubmit();
+                        }
+                    },
+                    onCloseBegin: () => {
+                        closing = true;
+                    },
+                    onClose: () => {
+                        if (document.activeElement === document.body && ReturnFocus?.isConnected) {
+                            ReturnFocus.focus({preventScroll: true});
+                        }
                     }
                 }
             }).open();
@@ -687,13 +751,18 @@ define('package/quiqqer/customer/bin/backend/controls/customer/Panel', [
             }));
 
             // Edit customer ID button
-            new QUIButton({
+            const editCustomerIdLabel = QUILocale.get(lg, 'customer.panel.btn.edit_id');
+            const EditCustomerIdButton = new QUIButton({
                 icon: 'fa fa-edit',
-                title: QUILocale.get(lg, 'customer.panel.btn.edit_id'),
+                title: editCustomerIdLabel,
                 events: {
                     onClick: this.$onEditCustomerIdClick
                 }
-            }).inject(Content.getElement('.customer-information-btn-editId'));
+            }).inject(Content.querySelector('[data-name="edit-customer-number-trigger"]')).getElm();
+
+            EditCustomerIdButton.tabIndex = 0;
+            EditCustomerIdButton.style.removeProperty('outline');
+            EditCustomerIdButton.setAttribute('aria-label', editCustomerIdLabel);
 
             let UserLoaded = Promise.resolve();
 

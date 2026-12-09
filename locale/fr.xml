@@ -684,9 +684,6 @@
         <locale name="customer.panel.editId.confirm">
 <fr><![CDATA[Modifier le n° de client maintenant]]></fr>
         </locale>
-        <locale name="customer.panel.editId.nextCustomerNo" html="true">
-<fr><![CDATA[Prochain n° de client à attribuer : <b>[nextCustomerNo]</b>]]></fr>
-        </locale>
         <locale name="checkout.panel.delivery.option.same">
 <fr><![CDATA[Identique à l'adresse de facturation]]></fr>
         </locale>
@@ -893,6 +890,9 @@
         <locale name="panel.search.editable.button.title">
 <fr><![CDATA[Activer ou désactiver le mode édition]]></fr>
         </locale>
+        <locale name="panel.search.editable.label" context="administration">
+<fr><![CDATA[Mode édition]]></fr>
+        </locale>
 
         <locale name="window.customer.address.select.title">
 <fr><![CDATA[Sélectionner une adresse du client]]></fr>
@@ -934,6 +934,14 @@
 <fr><![CDATA[Modifier le client]]></fr>
         </locale>
 
+    </groups>
+    <groups name="quiqqer/customer" datatype="js">
+        <locale name="customer.panel.editId.description" context="administration">
+<fr><![CDATA[Saisissez le nouveau numéro de client. Le préfixe existant est conservé.]]></fr>
+        </locale>
+        <locale name="customer.panel.editId.nextCustomerNo" context="administration">
+<fr><![CDATA[Prochain n° de client à attribuer : [nextCustomerNo]]]></fr>
+        </locale>
     </groups>
 </locales>
 </quiqqer>

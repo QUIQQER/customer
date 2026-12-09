@@ -5,108 +5,190 @@
     position: relative;
 }
 
-/** header / search / filter
- =============================== */
-
-.quiqqer-customer-administration-search {
-    background: #e1e4e9;
-    clear: both;
+.qui-panel-buttons > .quiqqer-customer-administration-buttonbar,
+.quiqqer-customer-administration-buttonbar > .qui-toolbar-container,
+.quiqqer-customer-administration-buttonbar .qui-toolbar-tabs {
+    height: 100%;
     width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
 }
 
-.quiqqer-customer-administration-search [name="customer-search"] {
-    float: left;
-    padding: 20px;
-    width: calc(100% - 200px);
-}
-
-.quiqqer-customer-administration-search [name="add"] {
-    margin-right: 10px;
-}
-
-.quiqqer-customer-administration-search [name="filter"] {
-    display: inline-block;
-    float: initial;
-    margin-left: 10px;
-}
-
-.quiqqer-customer-administration-search [name="search"] {
-    float: left;
-    width: 280px;
-}
-
-.quiqqer-customer-administration-search [name="submit"] {
-    border: none;
-}
-
-.quiqqer-customer-administration-search-filter {
-    background: #eff0f3;
-    clear: both;
-    display: block;
-    margin-top: 20px;
-    padding: 10px;
+.quiqqer-customer-administration-toolbar {
+    --_toolbar-hover: color-mix(in srgb, var(--qui-colors-primary) 65%, var(--qui-colors-success));
+    --_toolbar-hover-text: color-mix(in srgb, var(--_toolbar-hover) 75%, var(--qui-colors-black));
+    --_toolbar-hover-shadow: inset 0 0 0 1px var(--_toolbar-hover), 0 0 7px color-mix(in srgb, var(--_toolbar-hover) 45%, transparent);
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    height: 50px;
     width: 100%;
+    margin: 0;
+    padding: 0 10px;
 }
 
-.quiqqer-customer-administration-search-filter section {
-    display: inline-block;
+.quiqqer-customer-administration-buttonbar .qui-toolbar-tabs > .quiqqer-customer-administration-toolbar {
+    height: 100%;
+    margin: 0;
+}
+
+.quiqqer-customer-administration > .quiqqer-customer-administration-toolbar {
+    background: var(--qui-colors-gray-200);
+}
+
+.quiqqer-customer-administration-search-field {
+    display: flex;
+    align-items: center;
+    flex: 1 1 310px;
+    max-width: 310px;
+    min-width: 0;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--qui-colors-gray-200);
+    border-radius: 5px;
+    background: var(--qui-colors-primary--accent);
+}
+
+.quiqqer-customer-administration-search-field input {
+    flex: 1;
+    min-width: 0;
     width: 100%;
+    height: 32px;
+    margin: 0;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
 }
 
-.quiqqer-customer-administration-search-filter input {
-    padding: 2px;
-    font-size: 12px;
-}
-
-.quiqqer-customer-administration-search-filter .title {
-    display: inline-block;
-    padding-bottom: 5px;
-    width: 100%;
-}
-
-.quiqqer-customer-administration-search-filter section + section {
-    margin-top: 20px;
-}
-
-.quiqqer-customer-administration-search-filter-checks label {
-    float: left;
-    width: 25%;
-}
-
-.quiqqer-customer-administration-search-filter-specs label {
-    float: left;
-    width: 25%;
-}
-
-.quiqqer-customer-administration-search .qui-switch {
-    margin-top: 25px !important;
-}
-
-.quiqqer-customer-administration-editableButton {
+.quiqqer-customer-administration-toolbar .quiqqer-customer-administration-search-button {
+    flex: none;
+    height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 0 4px 4px 0;
+    background: transparent;
+    color: var(--qui-colors-gray-800);
+    line-height: 1;
     cursor: pointer;
-    float: right;
-    line-height: 70px;
-    margin-left: 20px;
-    padding: 0 20px;
 }
 
-.quiqqer-customer-administration-editableButton:hover {
-    background: rgba(0, 0, 0, 0.1);
+.quiqqer-customer-administration-toolbar .quiqqer-customer-administration-filter-button,
+.quiqqer-customer-administration-edit-mode {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    margin: 0;
+    padding: 0 9px;
+    border: 1px solid var(--qui-colors-gray-200);
+    border-radius: 5px;
+    background: var(--qui-colors-primary--accent);
+    color: var(--qui-colors-gray-800);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 120ms ease;
 }
 
-.quiqqer-customer-administration-editableButton--active {
-    background: rgba(0, 0, 0, 0.1);
+.quiqqer-customer-administration-toolbar .quiqqer-customer-administration-filter-button {
+    margin-inline-start: auto;
 }
 
-/** grid / result
- =============================== */
+.quiqqer-customer-administration-edit-mode {
+    padding: 0 10px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.quiqqer-customer-administration-edit-mode input {
+    margin: 0;
+    accent-color: var(--qui-colors-primary-700);
+}
+
+.quiqqer-customer-administration-search-field:hover,
+.quiqqer-customer-administration-edit-mode:hover,
+.quiqqer-customer-administration-toolbar .quiqqer-customer-administration-filter-button:not(:disabled):hover,
+.quiqqer-customer-administration-toolbar .quiqqer-customer-administration-filter-button[aria-expanded="true"] {
+    background: var(--qui-colors-white);
+    border-color: var(--_toolbar-hover);
+    box-shadow: var(--_toolbar-hover-shadow);
+    color: var(--_toolbar-hover-text);
+}
+
+.quiqqer-customer-administration-search-field:focus-within,
+.quiqqer-customer-administration-toolbar button:focus-visible {
+    outline: 2px solid var(--qui-colors-primary);
+    outline-offset: 1px;
+}
+
+.quiqqer-customer-administration-results {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
+
+.quiqqer-customer-administration-filters {
+    position: absolute;
+    z-index: 20;
+    inset-block-start: 0;
+    inset-inline-end: 10px;
+    box-sizing: border-box;
+    width: min(320px, calc(100% - 20px));
+    max-height: calc(100% - 10px);
+    overflow: auto;
+    padding: 12px;
+    border: 1px solid var(--qui-colors-gray-200);
+    border-radius: 5px;
+    background: var(--qui-colors-white);
+    color: var(--qui-colors-gray-800);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--qui-colors-black) 18%, transparent);
+}
+
+.quiqqer-customer-administration-toolbar[hidden],
+.quiqqer-customer-administration-results[hidden],
+.quiqqer-customer-administration-filters[hidden] {
+    display: none;
+}
+
+.quiqqer-customer-administration-filter-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid var(--qui-colors-gray-200);
+}
+
+.quiqqer-customer-administration-filter-fields input[type="date"] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+}
 
 .quiqqer-customer-administration-grid {
-    clear: both;
-    flex-grow: 1;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
     overflow: hidden;
-    padding: 20px;
-    width: 100%;
+    margin: 10px;
+}
+
+.quiqqer-customer-administration-delete > .qui-button-text {
+    display: none;
+}
+
+.quiqqer-customer-administration-delete:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
 }
 
 /** customer panel in grid

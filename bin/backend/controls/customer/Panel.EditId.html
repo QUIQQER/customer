@@ -1,11 +1,39 @@
-<div class="quiqqer-customer-customerNo-edit-inputs">
-    <label class="quiqqer-customer-customerNo-edit-prefix">
-        <span>{{labelPrefix}}</span>
-        <input type="text" name="prefix" disabled/>
-    </label>
-    <label>
-        <span>{{customerNoInputHeader}}</span>
-        <input type="text" name="customerId"/>
-        <span class="quiqqer-customer-customerNo-edit-nextId"></span>
-    </label>
-</div>
+<form class="quiqqer-customer-edit-id" data-name="edit-customer-number">
+    <button class="btn btn-close quiqqer-customer-edit-id__close" type="button" data-name="close"
+            aria-label="{{closeLabel}}">
+        <span class="fa fa-close" aria-hidden="true"></span>
+    </button>
+
+    <div class="quiqqer-customer-edit-id__body">
+        <header class="quiqqer-customer-edit-id__intro">
+            <span class="quiqqer-customer-edit-id__symbol" aria-hidden="true">
+                <span class="fa-regular fa-id-card"></span>
+            </span>
+            <h2>{{title}}</h2>
+            <p id="{{descriptionId}}">{{description}}</p>
+        </header>
+
+        <div class="quiqqer-customer-edit-id__fields">
+            <div class="quiqqer-customer-edit-id__inputs">
+                {{#prefix}}
+                <label class="quiqqer-customer-edit-id__prefix">
+                    <span>{{prefixLabel}}</span>
+                    <input type="text" value="{{prefix}}" disabled>
+                </label>
+                {{/prefix}}
+                <label class="quiqqer-customer-edit-id__number">
+                    <span>{{customerNoLabel}}</span>
+                    <input type="text" name="customerId" data-name="customer-number" value="{{customerNo}}"
+                           aria-describedby="{{hintId}}" required>
+                </label>
+            </div>
+            <p class="quiqqer-customer-edit-id__hint" id="{{hintId}}" data-name="next-customer-number"
+               role="status"></p>
+        </div>
+    </div>
+
+    <footer class="quiqqer-customer-edit-id__actions">
+        <button class="btn btn-link-body" type="button" data-name="cancel">{{cancelLabel}}</button>
+        <button class="btn btn-primary" type="submit" data-name="submit" disabled>{{submitLabel}}</button>
+    </footer>
+</form>

@@ -57,7 +57,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
             '$gridDblClickBegin',
             '$gridClick',
             'refresh',
-            'toggleFilter',
+            '$closeFilterOnOutsideClick',
             'openDeleteWindow',
             'openAddWindow'
         ],
@@ -78,14 +78,15 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
 
             this.$SearchContainer = null;
             this.$SearchInput = null;
+            this.$Toolbar = null;
+            this.$Filters = null;
+            this.$searchRequestId = 0;
             this.$FilterButton = null;
             this.$customerGroup = null;
 
             this.$CustomerPanel = null;
-            this.$GroupSwitch = null;
             this.$GridContainer = null;
             this.$Grid = null;
-            this.$EditableButton = null;
 
             this.addEvents({
                 onInject: this.$onInject,
@@ -106,103 +107,76 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
         create: function() {
             const self = this;
 
-            this.$Elm = new Element('div', {
-                'class': 'quiqqer-customer-administration',
-                html: Mustache.render(template, {
-                    searchPlaceholder: QUILocale.get(lg, 'panel.search.placeholder'),
-
-                    title: QUILocale.get(lg, 'panel.search.title'),
-                    search: QUILocale.get('quiqqer/core', 'search'),
-                    userId: QUILocale.get('quiqqer/core', 'user_id'),
-                    username: QUILocale.get('quiqqer/core', 'username'),
-                    firstname: QUILocale.get('quiqqer/core', 'firstname'),
-                    lastname: QUILocale.get('quiqqer/core', 'lastname'),
-                    email: QUILocale.get('quiqqer/core', 'email'),
-                    group: QUILocale.get('quiqqer/core', 'group'),
-                    c_date: QUILocale.get('quiqqer/core', 'c_date'),
-                    from: QUILocale.get('quiqqer/core', 'from'),
-                    to: QUILocale.get('quiqqer/core', 'to')
-                })
+            this.$Elm = document.createElement('div');
+            this.$Elm.className = 'quiqqer-customer-administration';
+            this.$Elm.innerHTML = Mustache.render(template, {
+                searchPlaceholder: QUILocale.get(lg, 'panel.search.placeholder'),
+                search: QUILocale.get('quiqqer/core', 'search'),
+                filter: QUILocale.get('quiqqer/core', 'user.panel.search.filter.title').replace(/:\s*$/, ''),
+                filterId: this.getId() + '-customer-filters',
+                onlyCustomer: QUILocale.get(lg, 'panel.search.switch.customer.group'),
+                showEditableButton: this.getAttribute('showEditableButton'),
+                editTitle: QUILocale.get(lg, 'panel.search.editable.button.title'),
+                editLabel: QUILocale.get(lg, 'panel.search.editable.label'),
+                editable: this.getAttribute('editable'),
+                title: QUILocale.get(lg, 'panel.search.title'),
+                userId: QUILocale.get('quiqqer/core', 'user_id'),
+                username: QUILocale.get('quiqqer/core', 'username'),
+                firstname: QUILocale.get('quiqqer/core', 'firstname'),
+                lastname: QUILocale.get('quiqqer/core', 'lastname'),
+                email: QUILocale.get('quiqqer/core', 'email'),
+                group: QUILocale.get('quiqqer/core', 'group'),
+                c_date: QUILocale.get('quiqqer/core', 'c_date'),
+                from: QUILocale.get('quiqqer/core', 'from'),
+                to: QUILocale.get('quiqqer/core', 'to')
             });
 
-            this.$SearchContainer = this.$Elm.getElement('.quiqqer-customer-administration-search');
-            this.$GridContainer = this.$Elm.getElement('.quiqqer-customer-administration-grid');
-            this.$SearchInput = this.$Elm.getElement('[name="search"]');
-            this.$SubmitButton = this.$Elm.getElement('[name="submit"]');
-            this.$FilterButton = this.$Elm.getElement('button[name="filter"]');
+            this.$SearchContainer = this.$Elm.querySelector('[data-name="toolbar"]');
+            const SearchForm = this.$SearchContainer.querySelector('[data-name="search-form"]');
+            this.$SearchInput = SearchForm.querySelector('[data-name="search"]');
+            this.$FilterButton = this.$SearchContainer.querySelector('[data-name="filter"]');
+            this.$Results = this.$Elm.querySelector('[data-name="results"]');
+            this.$Filters = this.$Results.querySelector('[data-name="filters"]');
+            this.$GridContainer = this.$Results.querySelector('[data-name="grid"]');
 
-            this.$SearchContainer.setStyle('display', 'none');
-            this.$GridContainer.setStyle('display', 'none');
+            const submitSearch = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                this.search();
+            };
 
-            this.$SearchContainer.getElement('form').addEvent('submit', function(event) {
-                event.stop();
-            });
-
-            this.$SubmitButton.addEvent('click', function() {
-                self.refresh();
-            });
-
-            this.$SearchInput.addEvent('keydown', function(event) {
-                if (event.key === 'enter') {
-                    event.stop();
+            SearchForm.addEventListener('submit', submitSearch);
+            this.$Filters.addEventListener('submit', submitSearch);
+            this.$Filters.addEventListener('change', () => this.search());
+            this.$SearchInput.addEventListener('input', () => {
+                if (this.$SearchInput.value === '') {
+                    this.search();
                 }
             });
+            this.$FilterButton.addEventListener('click', () => this.toggleFilter());
 
-            this.$SearchInput.addEvent('keyup', function(event) {
-                if (event.key === 'enter') {
-                    self.refresh();
+            const closeOnEscape = (event) => {
+                if (event.key === 'Escape' && !this.$Filters.hidden) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    this.closeFilter();
+                    this.$FilterButton.focus();
                 }
-            });
+            };
 
-            this.$FilterButton.addEvent('click', function(event) {
-                event.stop();
-                self.toggleFilter();
-            });
+            this.$SearchContainer.addEventListener('keydown', closeOnEscape);
+            this.$Filters.addEventListener('keydown', closeOnEscape);
 
-            if (!this.getAttribute('add')) {
-                this.$AddButton.setStyle('display', 'none');
+            const EditMode = this.$SearchContainer.querySelector('[data-name="edit"]');
+
+            if (EditMode) {
+                EditMode.addEventListener('change', () => {
+                    this.setAttribute('editable', EditMode.checked);
+                });
             }
 
-            if (this.getAttribute('showEditableButton')) {
-                this.$EditableButton = new Element('div', {
-                    'class': 'quiqqer-customer-administration-editableButton',
-                    'html': '<span class="fa fa-edit"></span>',
-                    title: QUILocale.get(lg, 'panel.search.editable.button.title'),
-                    events: {
-                        click: function() {
-                            const activeClass = 'quiqqer-customer-administration-editableButton--active';
-                            const active = self.$EditableButton.hasClass(activeClass);
-
-                            if (active) {
-                                // deactivate
-                                self.$EditableButton.removeClass(activeClass);
-                                self.setAttribute('editable', false);
-                            } else {
-                                // activate
-                                self.$EditableButton.addClass(activeClass);
-                                self.setAttribute('editable', true);
-                            }
-                        }
-                    }
-                }).inject(this.$SearchContainer);
-            }
-
-            this.$GroupSwitch = new QUISwitch({
-                events: {
-                    onChange: this.refresh
-                },
-                status: true,
-                styles: {
-                    'float': 'right',
-                    marginRight: this.getAttribute('showEditableButton') ? 0 : 20
-                },
-                title: QUILocale.get(lg, 'panel.search.switch.customer.group')
-            }).inject(this.$SearchContainer);
-
-
-            // create grid
-            this.$Container = new Element('div');
-            this.$Container.inject(this.$GridContainer);
+            const Container = document.createElement('div');
+            this.$GridContainer.appendChild(Container);
 
             let columnModel = [];
 
@@ -288,7 +262,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                 width: 150
             });
 
-            this.$Grid = new Grid(this.$Container, {
+            this.$Grid = new Grid(Container, {
                 buttons: [
                     {
                         name: 'add',
@@ -300,17 +274,22 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                     },
                     {
                         name: 'delete',
+                        position: 'right',
+                        'class': 'quiqqer-customer-administration-delete',
                         textimage: 'fa fa-trash',
                         text: QUILocale.get(lg, 'customer.window.delete.title'),
                         disabled: true,
-                        styles: {
-                            'float': 'right'
-                        },
                         events: {
+                            onCreate: function(Button) {
+                                const ButtonElm = Button.getElm();
+                                ButtonElm.setAttribute('aria-label', Button.getAttribute('text'));
+                                ButtonElm.firstElementChild?.setAttribute('aria-hidden', 'true');
+                                ButtonElm.style.removeProperty('outline');
+                            },
                             onClick: self.openDeleteWindow
                         }
                     }
-                ],
+                ].filter((button) => button.name !== 'add' || this.getAttribute('add')),
 
                 columnModel: columnModel,
                 pagination: true,
@@ -340,7 +319,22 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                 refresh: this.refresh
             });
 
+            Container.addEventListener('keyup', () => {
+                if (!this.$getCustomerIdForDeletion()) {
+                    this.$Grid.getButton('delete').disable();
+                }
+            });
+
             return this.$Elm;
+        },
+
+        getSearchToolbar: function() {
+            if (!this.$Toolbar) {
+                this.$Toolbar = new QUIControl({name: 'customer-search'});
+                this.$Toolbar.imports(this.$SearchContainer);
+            }
+
+            return this.$Toolbar;
         },
 
         /**
@@ -359,16 +353,17 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                     return this.$openCustomer(this.getAttribute('customerId'));
                 }
 
-                if (this.isInWindow() && this.$SearchInput) {
+                this.$SearchContainer.hidden = false;
+                this.$Results.hidden = false;
+
+                if (this.isInWindow()) {
                     this.$SearchInput.focus();
                 }
 
-                this.$SearchContainer.setStyle('display', null);
-                this.$GridContainer.setStyle('display', null);
-
-                return self.refresh().then(function() {
-                    self.$Grid.enable();
-                });
+                this.resize();
+                return this.refresh().then(() => this.$enableGrid());
+            }, () => {
+                this.fireEvent('refreshEnd', [this]);
             });
         },
 
@@ -423,6 +418,10 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
          * event: on control destroy
          */
         $onDestroy: function() {
+            this.$searchRequestId++;
+            this.closeFilter();
+            this.$Toolbar?.destroy();
+
             Users.removeEvents({
                 onSwitchStatus: this.$onUserChange,
                 onDelete: this.$onUserChange,
@@ -461,51 +460,68 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
          * @return {Promise|Promise|Promise|Promise|*}
          */
         resize: function() {
-            if (!this.$Grid) {
+            if (!this.$Grid || this.$Results.hidden) {
                 return Promise.resolve();
             }
 
-            const size = this.$GridContainer.getSize();
-
             return Promise.all([
-                this.$Grid.setHeight(size.y - 40),
-                this.$Grid.setWidth(size.x - 40)
-            ]);
+                this.$Grid.setHeight(this.$GridContainer.clientHeight),
+                this.$Grid.setWidth(this.$GridContainer.clientWidth)
+            ]).then(() => this.$Grid.resize());
+        },
+
+        search: function() {
+            this.$Grid.options.page = 1;
+            return this.refresh();
         },
 
         /**
          * Refresh the grid
          */
         refresh: function() {
-            const self = this,
-                customerGroup = this.$GroupSwitch.getStatus(),
-                options = this.$Grid.options,
-                Form = this.$SearchContainer.getElement('form');
+            const self = this;
+            const options = this.$Grid.options;
+            const filters = this.$Filters.elements;
+            const onlyCustomer = filters['only-customer'].checked;
+            const requestId = ++this.$searchRequestId;
 
-            let params = {
+            const params = {
                 perPage: options.perPage || 50,
                 page: options.page || 1,
                 sortBy: options.sortBy,
                 sortOn: options.sortOn,
-                customerGroup: customerGroup,
-                search: this.$SearchInput.value,
-                onlyCustomer: this.$GroupSwitch.getStatus() ? 1 : 0,
+                customerGroup: onlyCustomer,
+                search: this.$SearchInput.value.trim(),
+                onlyCustomer: onlyCustomer ? 1 : 0,
                 filter: {
-                    userId: Form.elements.userId.checked ? 1 : 0,
-                    username: Form.elements.username.checked ? 1 : 0,
-                    firstname: Form.elements.firstname.checked ? 1 : 0,
-                    lastname: Form.elements.lastname.checked ? 1 : 0,
-                    email: Form.elements.email.checked ? 1 : 0,
-                    group: Form.elements.group.checked ? 1 : 0,
-                    regdate_from: Form.elements['registration-from'].value,
-                    regdate_to: Form.elements['registration-to'].value
+                    userId: filters.userId.checked ? 1 : 0,
+                    username: filters.username.checked ? 1 : 0,
+                    firstname: filters.firstname.checked ? 1 : 0,
+                    lastname: filters.lastname.checked ? 1 : 0,
+                    email: filters.email.checked ? 1 : 0,
+                    group: filters.group.checked ? 1 : 0,
+                    regdate_from: filters['registration-from'].value,
+                    regdate_to: filters['registration-to'].value
                 }
             };
 
             this.fireEvent('refreshBegin', [this]);
 
             return new Promise(function(resolve) {
+                const finish = () => {
+                    if (requestId === self.$searchRequestId) {
+                        self.fireEvent('refreshEnd', [self]);
+                    }
+
+                    resolve();
+                };
+
                 QUIAjax.get('package_quiqqer_customer_ajax_backend_search', function(result) {
+                    if (requestId !== self.$searchRequestId) {
+                        resolve();
+                        return;
+                    }
+
                     const onChange = function(Switch) {
                         const userStatus = Switch.getStatus();
                         const userId = Switch.getAttribute('userId');
@@ -552,11 +568,12 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                     }
 
                     self.$Grid.setData(result);
-                    self.fireEvent('refreshEnd', [self]);
-                    resolve();
+                    self.$updateDeleteButton();
+                    finish();
                 }, {
                     package: 'quiqqer/customer',
-                    params: JSON.encode(params)
+                    params: JSON.encode(params),
+                    onError: finish
                 });
             });
         },
@@ -585,7 +602,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
 
             return new Promise(function(resolve) {
                 QUIAjax.post('package_quiqqer_customer_ajax_backend_customer_instantSave', function() {
-                    self.$Grid.enable();
+                    self.$enableGrid();
                     resolve();
                 }, {
                     'package': 'quiqqer/customer',
@@ -594,7 +611,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                     onError: function() {
                         rowData[attribute] = data.oldvalue;
                         self.$Grid.setDataByRow(data.row, rowData);
-                        self.$Grid.enable();
+                        self.$enableGrid();
                     }
                 });
             });
@@ -614,7 +631,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
 
             return new Promise(function(resolve, reject) {
                 QUIAjax.post('ajax_users_save', function() {
-                    self.$Grid.enable();
+                    self.$enableGrid();
                     resolve();
                 }, {
                     uid: userId,
@@ -622,7 +639,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                         active: status
                     }),
                     onError: function(err) {
-                        self.$Grid.enable();
+                        self.$enableGrid();
                         reject(err);
                     }
                 });
@@ -639,7 +656,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
 
             CustomerHandler.addToCustomer(userId).then(function() {
                 this.refresh();
-                this.$Grid.enable();
+                this.$enableGrid();
             }.bind(this));
         },
 
@@ -653,7 +670,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
 
             CustomerHandler.removeFromCustomer(userId).then(function() {
                 this.refresh();
-                this.$Grid.enable();
+                this.$enableGrid();
             }.bind(this));
         },
 
@@ -709,16 +726,18 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                 return;
             }
 
+            this.closeFilter();
+
             moofx([
                 this.$SearchContainer,
-                this.$GridContainer
+                this.$Results
             ]).animate({
                 opacity: 0
             }, {
                 duration: 200,
                 callback: () => {
-                    this.$SearchContainer.setStyle('display', 'none');
-                    this.$GridContainer.setStyle('display', 'none');
+                    this.$SearchContainer.hidden = true;
+                    this.$Results.hidden = true;
                 }
             });
 
@@ -780,7 +799,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
             }
 
             const Container = this.$CustomerPanel.getElm().getParent();
-            const hiedCustomer = new Promise((resolve) => {
+            const hideCustomer = new Promise((resolve) => {
                 moofx(Container).animate({
                     opacity: 0
                 }, {
@@ -788,17 +807,17 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                 });
             });
 
-            this.$SearchContainer.setStyle('display', null);
-            this.$SearchContainer.setStyle('opacity', null);
-
-            this.$GridContainer.setStyle('display', null);
-            this.$GridContainer.setStyle('opacity', null);
+            this.$SearchContainer.hidden = false;
+            this.$SearchContainer.style.removeProperty('opacity');
+            this.$Results.hidden = false;
+            this.$Results.style.removeProperty('opacity');
+            this.resize();
 
             Promise.all([
                 this.refresh(),
-                hiedCustomer
+                hideCustomer
             ]).then(() => {
-                this.$Grid.enable();
+                this.$enableGrid();
 
                 this.$CustomerPanel = null;
                 Container.destroy();
@@ -939,25 +958,44 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
             }
         },
 
+        $enableGrid: function() {
+            this.$Grid.enable();
+            this.$updateDeleteButton();
+        },
+
+        $getCustomerIdForDeletion: function() {
+            const selected = this.$Grid.getSelectedIndices();
+
+            if (selected.length !== 1) {
+                return null;
+            }
+
+            const row = selected[0];
+            const customer = this.$Grid.getDataByRow(row);
+
+            if (!customer || this.$Grid.isHidden(row)) {
+                return null;
+            }
+
+            return customer.user_uuid || null;
+        },
+
+        $updateDeleteButton: function() {
+            const DeleteButton = this.$Grid.getButton('delete');
+
+            if (this.$getCustomerIdForDeletion()) {
+                DeleteButton.enable();
+            } else {
+                DeleteButton.disable();
+            }
+        },
+
         /**
          * event: on grid click
          */
         $gridClick: function() {
-            const selected = this.$Grid.getSelectedData();
-            const Delete = this.$Grid.getButtons().filter(function(Btn) {
-                return Btn.getAttribute('name') === 'delete';
-            })[0];
-
-            Delete.disable();
-
-            if (selected.length === 1) {
-                Delete.enable();
-            }
-
-            this.fireEvent('onCustomerSelect', [
-                this,
-                selected
-            ]);
+            this.$updateDeleteButton();
+            this.fireEvent('onCustomerSelect', [this, this.$Grid.getSelectedData()]);
         },
 
         /**
@@ -985,6 +1023,12 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
          */
         openDeleteWindow: function() {
             const self = this;
+            const customerId = this.$getCustomerIdForDeletion();
+
+            if (!customerId) {
+                this.$updateDeleteButton();
+                return;
+            }
 
             new QUIConfirm({
                 title: QUILocale.get(lg, 'customer.window.delete.title'),
@@ -999,11 +1043,7 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
                     onSubmit: function(Win) {
                         Win.Loader.show();
 
-                        const selected = self.$Grid.getSelectedData().map(function(entry) {
-                            return entry.user_uuid;
-                        });
-
-                        Users.deleteUsers(selected).then(function() {
+                        Users.deleteUsers([customerId]).then(function() {
                             Win.close();
                             self.refresh();
                         });
@@ -1012,86 +1052,32 @@ define('package/quiqqer/customer/bin/backend/controls/Administration', [
             }).open();
         },
 
-        //region filter
-
-        /**
-         * Toggle the filter
-         */
         toggleFilter: function() {
-            const FilterContainer = this.getElm().getElement('.quiqqer-customer-administration-search-filter');
+            if (!this.$Filters.hidden) {
+                this.closeFilter();
+                return;
+            }
 
-            if (FilterContainer.getStyle('display') === 'none') {
-                this.openFilter();
-            } else {
+            this.$Filters.hidden = false;
+            this.$FilterButton.setAttribute('aria-expanded', 'true');
+            this.$Filters.querySelector('[data-name="only-customer"]').focus();
+            document.addEventListener('pointerdown', this.$closeFilterOnOutsideClick);
+        },
+
+        $closeFilterOnOutsideClick: function(event) {
+            if (!this.$Filters.contains(event.target) && !this.$FilterButton.contains(event.target)) {
                 this.closeFilter();
             }
         },
 
-        /**
-         * Open the filter
-         */
-        openFilter: function() {
-            const self = this,
-                FilterContainer = this.getElm().getElement('.quiqqer-customer-administration-search-filter');
-
-            FilterContainer.setStyle('position', 'absolute');
-            FilterContainer.setStyle('opacity', 0);
-            FilterContainer.setStyle('overflow', 'hidden');
-
-            // reset
-            FilterContainer.setStyle('display', null);
-            FilterContainer.setStyle('height', null);
-            FilterContainer.setStyle('paddingBottom', null);
-            FilterContainer.setStyle('paddingTop', null);
-
-            const height = FilterContainer.getSize().y;
-
-            FilterContainer.setStyle('height', 0);
-            FilterContainer.setStyle('paddingBottom', 0);
-            FilterContainer.setStyle('paddingTop', 0);
-            FilterContainer.setStyle('position', null);
-
-            moofx(FilterContainer).animate({
-                height: height,
-                marginTop: 20,
-                opacity: 1,
-                paddingBottom: 10,
-                paddingTop: 10
-            }, {
-                duration: 300,
-                callback: function() {
-                    self.resize();
-                }
-            });
-        },
-
-        /**
-         * Close the filter
-         */
         closeFilter: function() {
-            const self = this,
-                FilterContainer = this.getElm().getElement('.quiqqer-customer-administration-search-filter');
+            if (!this.$Filters || this.$Filters.hidden) {
+                return;
+            }
 
-            moofx(FilterContainer).animate({
-                height: 0,
-                marginTop: 0,
-                opacity: 1,
-                paddingBottom: 0,
-                paddingTop: 0
-            }, {
-                duration: 300,
-                callback: function() {
-                    FilterContainer.setStyle('display', 'none');
-
-                    FilterContainer.setStyle('height', null);
-                    FilterContainer.setStyle('paddingBottom', null);
-                    FilterContainer.setStyle('paddingTop', null);
-
-                    self.resize();
-                }
-            });
+            this.$Filters.hidden = true;
+            this.$FilterButton.setAttribute('aria-expanded', 'false');
+            document.removeEventListener('pointerdown', this.$closeFilterOnOutsideClick);
         }
-
-        //endregion
     });
 });

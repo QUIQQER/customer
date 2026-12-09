@@ -730,9 +730,6 @@ Best regards
         <locale name="customer.panel.editId.confirm">
 <en><![CDATA[Change customer no. now]]></en>
         </locale>
-        <locale name="customer.panel.editId.nextCustomerNo" html="true">
-<en><![CDATA[Next customer no. to be assigned: <b>[nextCustomerNo]</b>]]></en>
-        </locale>
         <locale name="checkout.panel.delivery.option.same">
 <en><![CDATA[Same address as billing address]]></en>
         </locale>
@@ -961,6 +958,9 @@ Best regards
         <locale name="panel.search.editable.button.title">
 <en><![CDATA[Activate and deactivate editing mode]]></en>
         </locale>
+        <locale name="panel.search.editable.label" context="administration">
+<en><![CDATA[Edit mode]]></en>
+        </locale>
 
         <locale name="window.customer.address.select.title">
 <en><![CDATA[Select customer address]]></en>
@@ -1002,6 +1002,14 @@ Best regards
 <en><![CDATA[Edit customer]]></en>
         </locale>
 
+    </groups>
+    <groups name="quiqqer/customer" datatype="js">
+        <locale name="customer.panel.editId.description" context="administration">
+<en><![CDATA[Enter the new customer number. Any existing prefix stays the same.]]></en>
+        </locale>
+        <locale name="customer.panel.editId.nextCustomerNo" context="administration">
+<en><![CDATA[Next customer no. to be assigned: [nextCustomerNo]]]></en>
+        </locale>
     </groups>
 </locales>
 </quiqqer>
