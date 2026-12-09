@@ -38,8 +38,6 @@ define('package/quiqqer/customer/bin/backend/controls/AdministrationPanel', [
                     if (this.$Administration) {
                         this.$Administration.resize();
                     }
-
-                    this.Loader.hide();
                 }.bind(this),
                 onDestroy: function() {
                     if (this.$Administration) {
@@ -53,8 +51,7 @@ define('package/quiqqer/customer/bin/backend/controls/AdministrationPanel', [
          * Create the DOMNode element
          */
         $onInject: function() {
-            var self = this;
-
+            let loading = true;
             this.Loader.show();
             this.getContent().set('html', '');
             this.getContent().setStyle('padding', 0);
@@ -63,17 +60,26 @@ define('package/quiqqer/customer/bin/backend/controls/AdministrationPanel', [
                 editable: false,
                 showEditableButton: true,
                 events: {
-                    onRefreshBegin: function() {
-                        self.Loader.show();
+                    onRefreshBegin: () => {
+                        if (!loading) {
+                            loading = true;
+                            this.Loader.show();
+                        }
                     },
 
-                    onRefreshEnd: function() {
-                        self.Loader.hide();
+                    onRefreshEnd: () => {
+                        loading = false;
+                        this.Loader.hide();
                     }
                 }
             });
 
             this.$Administration.inject(this.getContent());
+
+            const Toolbar = this.getButtonBar();
+            Toolbar.getElm().classList.add('quiqqer-customer-administration-buttonbar');
+            Toolbar.setAttribute('width', '100%');
+            this.addButton(this.$Administration.getSearchToolbar());
             this.$Administration.resize();
         }
     });

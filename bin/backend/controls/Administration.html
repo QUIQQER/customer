@@ -1,72 +1,54 @@
-<div class="quiqqer-customer-administration-filter">
+<div class="quiqqer-customer-administration-toolbar" data-name="toolbar" hidden>
+    <form class="quiqqer-customer-administration-search-field" data-name="search-form" role="search">
+        <input type="search" data-name="search" placeholder="{{searchPlaceholder}}" aria-label="{{searchPlaceholder}}">
+        <button type="submit"
+                class="quiqqer-customer-administration-search-button"
+                title="{{search}}"
+                aria-label="{{search}}">
+            <span class="fa fa-search" aria-hidden="true"></span>
+        </button>
+    </form>
+
+    {{#showEditableButton}}
+    <label class="quiqqer-customer-administration-edit-mode" title="{{editTitle}}">
+        <input type="checkbox" data-name="edit" {{#editable}}checked{{/editable}}>
+        <span>{{editLabel}}</span>
+    </label>
+    {{/showEditableButton}}
+
+    <button type="button"
+            class="quiqqer-customer-administration-filter-button"
+            data-name="filter"
+            aria-controls="{{filterId}}"
+            aria-expanded="false">
+        <span class="fa fa-filter" aria-hidden="true"></span>
+        <span>{{filter}}</span>
+        <span class="fa fa-angle-down" aria-hidden="true"></span>
+    </button>
 </div>
-<div class="quiqqer-customer-administration-search">
-    <form name="customer-search">
-        <label style="display: inline-block; float: left;">
-            <input type="search"
-                   name="search"
-                   placeholder="{{searchPlaceholder}}"
-            />
-            <input type="submit"
-                   name="submit"
-                   value="{{search}}"
-                   class="qui-button"
-            />
+
+<div class="quiqqer-customer-administration-results" data-name="results" hidden>
+    <form class="quiqqer-customer-administration-filters" data-name="filters" id="{{filterId}}" aria-label="{{filter}}" hidden>
+        <label>
+            <input type="checkbox" name="only-customer" data-name="only-customer" checked>
+            {{onlyCustomer}}
         </label>
 
-        <button class="qui-button" name="filter">
-            <span class="fa fa-filter"></span>
-        </button>
+        <fieldset class="quiqqer-customer-administration-filter-fields">
+            <legend>{{title}}</legend>
+            <label><input type="checkbox" name="userId"> {{userId}}</label>
+            <label><input type="checkbox" name="username"> {{username}}</label>
+            <label><input type="checkbox" name="firstname"> {{firstname}}</label>
+            <label><input type="checkbox" name="lastname"> {{lastname}}</label>
+            <label><input type="checkbox" name="email"> {{email}}</label>
+            <label><input type="checkbox" name="group"> {{group}}</label>
+        </fieldset>
 
-        <div class="quiqqer-customer-administration-search-filter" style="display: none">
-            <section class="quiqqer-customer-administration-search-filter-checks">
-                <span class="title">{{title}}:</span>
-
-                <label>
-                    <input type="checkbox" name="userId"/>
-                    <span>{{userId}}</span>
-                </label>
-
-                <label>
-                    <input type="checkbox" name="username"/>
-                    <span>{{username}}</span>
-                </label>
-
-                <label>
-                    <input type="checkbox" name="firstname"/>
-                    <span>{{firstname}}</span>
-                </label>
-
-                <label>
-                    <input type="checkbox" name="lastname"/>
-                    <span>{{lastname}}</span>
-                </label>
-
-                <label>
-                    <input type="checkbox" name="email"/>
-                    <span>{{email}}</span>
-                </label>
-
-                <label>
-                    <input type="checkbox" name="group"/>
-                    <span>{{group}}</span>
-                </label>
-            </section>
-
-            <section class="quiqqer-customer-administration-search-filter-specs">
-                <span class="title">{{c_date}}</span>
-
-                <label>
-                    <span>{{from}}</span>
-                    <input type="date" name="registration-from"/>
-                </label>
-
-                <label>
-                    <span>{{to}}</span>
-                    <input type="date" name="registration-to"/>
-                </label>
-            </section>
-        </div>
+        <fieldset class="quiqqer-customer-administration-filter-fields">
+            <legend>{{c_date}}</legend>
+            <label>{{from}} <input type="date" name="registration-from"></label>
+            <label>{{to}} <input type="date" name="registration-to"></label>
+        </fieldset>
     </form>
+    <div class="quiqqer-customer-administration-grid" data-name="grid"></div>
 </div>
-<div class="quiqqer-customer-administration-grid"></div>
