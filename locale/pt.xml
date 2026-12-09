@@ -890,6 +890,9 @@
         <locale name="panel.search.editable.button.title">
 <pt><![CDATA[Ativar ou desativar o modo de edição]]></pt>
         </locale>
+        <locale name="panel.search.editable.label" context="administration">
+<pt><![CDATA[Modo de edição]]></pt>
+        </locale>
 
         <locale name="window.customer.address.select.title">
 <pt><![CDATA[Selecionar morada do cliente]]></pt>

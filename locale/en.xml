@@ -958,6 +958,9 @@ Best regards
         <locale name="panel.search.editable.button.title">
 <en><![CDATA[Activate and deactivate editing mode]]></en>
         </locale>
+        <locale name="panel.search.editable.label" context="administration">
+<en><![CDATA[Edit mode]]></en>
+        </locale>
 
         <locale name="window.customer.address.select.title">
 <en><![CDATA[Select customer address]]></en>
