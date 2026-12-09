@@ -367,28 +367,23 @@ define('package/quiqqer/customer/bin/backend/controls/create/Customer', [
          * Show the customer number step
          */
         showCustomerNumber: function() {
-            const self = this;
-
             this.$Next.disabled = true;
 
             Promise.all([
                 Handler.getNewCustomerNo(),
                 Handler.getCustomerIdPrefix()
-            ]).then(function(result) {
-                const Input = self.$Elm.getElement('input[name="customerId"]');
-                const InputPrefix = self.$Elm.getElement('input[name="prefix"]');
+            ]).then(([customerNumber, prefix]) => {
+                const Input = this.$Elm.querySelector('[data-name="customer-number"]');
+                const PrefixField = this.$Elm.querySelector('[data-name="customer-prefix"]');
+                const Prefix = PrefixField.querySelector('[data-name="prefix-input"]');
+                Prefix.value = prefix || '';
+                PrefixField.hidden = !prefix;
 
-                if (result[1]) {
-                    InputPrefix.value = result[1];
-                } else {
-                    InputPrefix.setStyle('display', 'none');
-                }
-
-                Input.value = result[0];
+                Input.value = customerNumber;
                 Input.focus();
 
-                self.$Next.disabled = false;
-                self.fireEvent('load', [self]);
+                this.$Next.disabled = false;
+                this.fireEvent('load', [this]);
             });
         }
     });
