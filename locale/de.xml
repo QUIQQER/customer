@@ -727,9 +727,6 @@ Beste Grüße
         <locale name="customer.panel.editId.confirm">
 <de><![CDATA[Kunden-Nr. jetzt ändern]]></de>
         </locale>
-        <locale name="customer.panel.editId.nextCustomerNo" html="true">
-<de><![CDATA[Nächste zu vergebende Kd.-Nr.: <b>[nextCustomerNo]</b>]]></de>
-        </locale>
         <locale name="checkout.panel.delivery.option.same">
 <de><![CDATA[Gleiche Adresse wie Rechnungsadresse]]></de>
         </locale>
@@ -993,6 +990,14 @@ Beste Grüße
 <de><![CDATA[Kunden editieren]]></de>
         </locale>
 
+    </groups>
+    <groups name="quiqqer/customer" datatype="js">
+        <locale name="customer.panel.editId.description" context="administration">
+<de><![CDATA[Geben Sie die neue Kundennummer ein. Ein vorhandenes Präfix bleibt erhalten.]]></de>
+        </locale>
+        <locale name="customer.panel.editId.nextCustomerNo" context="administration">
+<de><![CDATA[Nächste zu vergebende Kd.-Nr.: [nextCustomerNo]]]></de>
+        </locale>
     </groups>
 </locales>
 </quiqqer>
